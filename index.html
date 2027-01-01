@@ -17,10 +17,13 @@
   label{font-size:12px;color:#5B6472;font-weight:bold;text-transform:uppercase}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .hide{display:none}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs .btn{margin:0}
   .btn{display:block;width:100%;padding:12px;margin-top:8px;border:0;border-radius:8px;background:#1D4E89;color:#fff;font-size:15px;font-weight:bold;cursor:pointer}
   .btn.g{background:#157F3C}.btn.o{background:#fff;color:#1D4E89;border:1px solid #1D4E89}
   .btn.wa{background:#25D366}.btn.rm{background:#fff;color:#B91C1C;border:1px solid #B91C1C;width:auto;padding:6px 10px;margin-top:0}
   .btn:disabled{opacity:.5}
+  .item{border-bottom:1px solid #eee;padding:6px 0;font-size:14px}
   #login{position:fixed;inset:0;background:#F3F4F6;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;z-index:99}
   #login .logo-besar{width:180px;height:180px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0002;margin-bottom:12px}
   #login h2{font-size:18px;margin:0 0 16px;color:#1D4E89}
@@ -40,42 +43,59 @@
 </div>
 
 <h1>INPUT BAHAN BAKU (GILING)</h1>
-<div style="display:flex;gap:6px;margin-bottom:10px">
-  <button class="btn" style="margin:0" onclick="tampilTab('input')">Input</button>
-  <button class="btn o" style="margin:0" onclick="tampilTab('rincian')">Rincian Pemakaian</button>
-</div>
-<div class="card">
-  <label>Tanggal</label>
-  <input id="tgl" type="date">
 
-  <label>Shift</label>
-  <select id="shift" onchange="gantiShift()">
-    <option value="">- pilih -</option>
-    <option value="1">Shift 1</option>
-    <option value="2">Shift 2</option>
-    <option value="3">Shift 3</option>
-  </select>
+<div class="tabs">
+  <button class="btn" onclick="tampilTab('input')">Input</button>
+  <button class="btn o" onclick="tampilTab('rincian')">Rincian Pemakaian</button>
 </div>
 
-<div id="baris"></div>
+<!-- TAB INPUT -->
+<div id="tabInput">
+  <div class="card">
+    <label>Tanggal</label>
+    <input id="tgl" type="date">
 
-<div class="card">
-  <button class="btn o" onclick="tambahBaris()">+ Tambah produk</button>
+    <label>Shift</label>
+    <select id="shift" onchange="gantiShift()">
+      <option value="">- pilih -</option>
+      <option value="1">Shift 1</option>
+      <option value="2">Shift 2</option>
+      <option value="3">Shift 3</option>
+    </select>
+  </div>
+
+  <div id="baris"></div>
+
+  <div class="card">
+    <button class="btn o" onclick="tambahBaris()">+ Tambah produk</button>
+  </div>
+
+  <div class="card">
+    <div id="wrapNm1" class="hide"><label>Nama Operator</label><select id="nm1"></select></div>
+    <div id="wrapNm2" class="hide"><label>Nama Operator</label><select id="nm2"></select></div>
+    <div id="wrapNm3" class="hide"><label>Nama Operator</label><select id="nm3"></select></div>
+  </div>
+
+  <div class="card">
+    <button class="btn g" id="btnSimpan" onclick="simpan()">SIMPAN</button>
+    <button class="btn o" onclick="kosongkan()">Kosongkan Form</button>
+    <div id="msg" style="margin-top:8px;font-size:13px"></div>
+  </div>
+
+  <div id="hasil"></div>
 </div>
 
-<div class="card">
-  <div id="wrapNm1" class="hide"><label>Nama Operator</label><select id="nm1"></select></div>
-  <div id="wrapNm2" class="hide"><label>Nama Operator</label><select id="nm2"></select></div>
-  <div id="wrapNm3" class="hide"><label>Nama Operator</label><select id="nm3"></select></div>
+<!-- TAB RINCIAN PEMAKAIAN -->
+<div id="tabRincian" style="display:none">
+  <div class="card">
+    <div class="row2">
+      <div><label>Dari tanggal</label><input id="rDari" type="date"></div>
+      <div><label>Sampai tanggal</label><input id="rSampai" type="date"></div>
+    </div>
+    <button class="btn" onclick="rincianTampil()">TAMPILKAN</button>
+  </div>
+  <div id="rBox"></div>
 </div>
-
-<div class="card">
-  <button class="btn g" id="btnSimpan" onclick="simpan()">SIMPAN</button>
-  <button class="btn o" onclick="kosongkan()">Kosongkan Form</button>
-  <div id="msg" style="margin-top:8px;font-size:13px"></div>
-</div>
-
-<div id="hasil"></div>
 
 <script>
 const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzXZqcPpYnNL-8c6pUJKyFbOAEywbIfqIU08inAtRZ8opuHBMRgLyuw5aJn-roKVgeH/exec';
@@ -95,6 +115,7 @@ function hariIni() {
   return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
 }
 function fmtTgl(iso) { const p = String(iso).split('-'); return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : iso; }
+function fmtN(n) { return Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }); }
 function setMsg(t, c) { $('msg').textContent = t; $('msg').className = c || ''; }
 
 function api(action, params, payload) {
@@ -131,6 +152,37 @@ function masuk() {
     KEY = '';
     $('login_msg').textContent = e.message || 'PIN salah';
   });
+}
+
+/* ===== TAB ===== */
+function tampilTab(t) {
+  $('tabInput').style.display = t === 'input' ? '' : 'none';
+  $('tabRincian').style.display = t === 'rincian' ? '' : 'none';
+  if (t === 'rincian' && !$('rDari').value) {
+    $('rDari').value = hariIni();
+    $('rSampai').value = hariIni();
+  }
+}
+
+/* ===== RINCIAN PEMAKAIAN ===== */
+function rincianTampil() {
+  const dari = $('rDari').value, sampai = $('rSampai').value;
+  const box = $('rBox');
+  if (!dari || !sampai) { box.innerHTML = '<div class="card bad">Tanggal dari dan sampai harus diisi</div>'; return; }
+  if (dari > sampai) { box.innerHTML = '<div class="card bad">Tanggal dari tidak boleh lebih besar dari sampai</div>'; return; }
+  box.innerHTML = '<div class="card">Memuat...</div>';
+  api('gilingRincian', { dari: dari, sampai: sampai }).then(r => {
+    if (!r.items || !r.items.length) { box.innerHTML = '<div class="card">Tidak ada data.</div>'; return; }
+    box.innerHTML = '<div class="card"><b>Total pemakaian: ' + fmtN(r.total) + '</b>' +
+      r.items.map(it =>
+        '<div class="item"><b>' + esc(it.tanggalTxt) + '</b> · ' + esc(it.produk) + '<br>' +
+        '<small>S1 ' + (it.shift1 === '' ? '-' : fmtN(it.shift1)) +
+        ' | S2 ' + (it.shift2 === '' ? '-' : fmtN(it.shift2)) +
+        ' | S3 ' + (it.shift3 === '' ? '-' : fmtN(it.shift3)) +
+        ' | Total ' + fmtN(it.total) +
+        (it.waste !== '' ? ' | Waste ' + fmtN(it.waste) : '') + '</small></div>'
+      ).join('') + '</div>';
+  }).catch(e => { box.innerHTML = '<div class="card bad">Gagal: ' + esc(e.message) + '</div>'; });
 }
 
 /* ===== SHIFT & NAMA (hanya nama shift yang dipilih yang tampil) ===== */
